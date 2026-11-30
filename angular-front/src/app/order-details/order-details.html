@@ -1,0 +1,100 @@
+<div class="page">
+  <a routerLink="/orders" class="back"><i class="bi bi-arrow-left"></i> Commandes</a>
+
+  @if (loading()) {
+    <div class="card state"><span class="spin"></span> Chargement…</div>
+  } @else if (error()) {
+    <div class="card state error">
+      <span class="state-icon"><i class="bi bi-exclamation-triangle"></i></span>
+      <span class="state-title">Commande introuvable</span>
+      <span>{{ error() }}</span>
+    </div>
+  } @else if (order(); as o) {
+    <header class="page-header">
+      <div>
+        <p class="eyebrow mono">Commande {{ o.id }}</p>
+        <h1 class="page-title">{{ o.customerName }}</h1>
+        <p class="page-subtitle">Passée le {{ o.orderDate | date: 'dd MMMM yyyy à HH:mm' }}</p>
+      </div>
+      <span [class]="statusPill(o.status) + ' big'">{{ statusLabel(o.status) }}</span>
+    </header>
+
+    <!-- Frise du cycle de vie -->
+    <section class="card steps">
+      @if (o.status === 'ABANDONNEE') {
+        <div class="alert alert-error"><i class="bi bi-x-octagon"></i> Cette commande a été abandonnée.</div>
+      } @else {
+        @for (s of flow; track s; let i = $index) {
+          <div class="step" [class.done]="i < stepIndex()" [class.current]="i === stepIndex()">
+            <span class="step-dot">@if (i < stepIndex()) { <i class="bi bi-check"></i> } @else { {{ i + 1 }} }</span>
+            <span class="step-label">{{ statusLabel(s) }}</span>
+          </div>
+        }
+      }
+      @if (auth.isAdmin() && next().length) {
+        <div class="actions">
+          <span class="muted">Passer à :</span>
+          @for (s of next(); track s) {
+            <button class="btn btn-sm" [class.btn-primary]="s !== 'ABANDONNEE'" [class.btn-ghost]="s === 'ABANDONNEE'" (click)="changeStatus(s)" [disabled]="changing()">
+              @if (changing() === s) { <span class="spin"></span> }
+              {{ statusLabel(s) }}
+            </button>
+          }
+        </div>
+      }
+      @if (actionError()) {
+        <div class="alert alert-error"><i class="bi bi-exclamation-circle"></i> {{ actionError() }}</div>
+      }
+    </section>
+
+    <div class="detail-grid">
+      <section class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-list-ul"></i> Lignes de commande</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Produit</th><th class="num">Qté</th><th class="num">Prix unitaire</th><th class="num">Remise</th><th class="num">Montant</th></tr>
+            </thead>
+            <tbody>
+              @for (l of o.lines; track l.id) {
+                <tr>
+                  <td class="person-name">{{ l.productName }}</td>
+                  <td class="num">{{ l.quantity }}</td>
+                  <td class="num">{{ l.unitPrice | number: '1.2-2' }}</td>
+                  <td class="num">{{ l.discount ? l.discount + ' %' : '—' }}</td>
+                  <td class="num"><strong>{{ l.amount | number: '1.2-2' }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="totals">
+          <div><span>Sous-total</span><span>{{ subtotal() | number: '1.2-2' }} DH</span></div>
+          <div><span>Remises</span><span>− {{ subtotal() - o.total | number: '1.2-2' }} DH</span></div>
+          <div class="grand"><span>Total</span><span>{{ o.total | number: '1.2-2' }} DH</span></div>
+        </div>
+      </section>
+
+      <section class="card info">
+        <div class="card-header"><span class="card-title"><i class="bi bi-truck"></i> Livraison</span></div>
+        <dl>
+          <dt>Date prévue</dt>
+          <dd>{{ o.deliveryDate | date: 'dd MMMM yyyy' }}</dd>
+          <dt>Adresse</dt>
+          <dd>{{ o.deliveryAddress }}</dd>
+          <dt>Client</dt>
+          <dd>{{ o.customerName }} <span class="muted mono">({{ o.customerId }})</span></dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-clock-history"></i> Event Store · historique de la commande</span>
+      </div>
+      <div class="card-body">
+        <app-events-timeline [events]="events()" [loading]="eventsLoading()" />
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,149 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">order-service</p>
+      <h1 class="page-title">Commandes</h1>
+      <p class="page-subtitle">{{ orders().length }} commandes · cliquez sur une ligne pour le détail et l'historique.</p>
+    </div>
+    <div class="head-actions">
+      <div class="input-wrap search">
+        <i class="bi bi-search"></i>
+        <input class="input" placeholder="Client ou identifiant…" [value]="search()" (input)="search.set($any($event.target).value)" />
+      </div>
+      <button class="btn btn-ghost btn-icon" (click)="load()" title="Actualiser" aria-label="Actualiser"><i class="bi bi-arrow-clockwise"></i></button>
+      <button class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg"></i> Nouvelle commande</button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="card state error">
+      <span class="state-icon"><i class="bi bi-wifi-off"></i></span>
+      <span class="state-title">Chargement impossible</span>
+      <span>{{ error() }}</span>
+      <button class="btn btn-ghost btn-sm" (click)="load()">Réessayer</button>
+    </div>
+  } @else {
+    <section class="card">
+      <div class="toolbar">
+        <div class="segmented">
+          <button [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">
+            Toutes <span class="count">{{ orders().length }}</span>
+          </button>
+          @for (s of statuses; track s) {
+            <button [class.active]="statusFilter() === s" (click)="statusFilter.set(s)">
+              {{ statusLabel(s) }} <span class="count">{{ countByStatus()[s] ?? 0 }}</span>
+            </button>
+          }
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Client</th>
+              <th class="num">Lignes</th>
+              <th class="num">Total (DH)</th>
+              <th>Livraison</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="6" class="empty-cell"><span class="spin"></span> Chargement…</td></tr>
+            }
+            @for (o of filtered(); track o.id) {
+              <tr class="clickable" [routerLink]="['/orders', o.id]">
+                <td>
+                  <div>{{ o.orderDate | date: 'dd/MM/yyyy HH:mm' }}</div>
+                  <div class="person-sub mono">{{ o.id.slice(0, 8) }}…</div>
+                </td>
+                <td class="person-name">{{ o.customerName }}</td>
+                <td class="num">{{ o.lines.length }}</td>
+                <td class="num"><strong>{{ o.total | number: '1.2-2' }}</strong></td>
+                <td>
+                  <div>{{ o.deliveryDate | date: 'dd/MM/yyyy' }}</div>
+                  <div class="person-sub">{{ o.deliveryAddress }}</div>
+                </td>
+                <td><span [class]="statusPill(o.status)">{{ statusLabel(o.status) }}</span></td>
+              </tr>
+            } @empty {
+              @if (!loading()) {
+                <tr><td colspan="6" class="empty-cell">Aucune commande.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+<!-- Nouvelle commande -->
+@if (showForm()) {
+  <div class="modal-backdrop" (click)="showForm.set(false)">
+    <form class="modal wide" (click)="$event.stopPropagation()" (ngSubmit)="save()" role="dialog">
+      <div class="modal-head">
+        <span class="modal-title">Nouvelle commande</span>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showForm.set(false)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="alert alert-error"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+        }
+        <div class="form-grid">
+          <div class="field">
+            <label for="o-customer">Client</label>
+            <select id="o-customer" name="customerId" class="input" [(ngModel)]="customerId" (ngModelChange)="onCustomerChange()" required>
+              @for (c of customers(); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="o-date">Date de livraison</label>
+            <input id="o-date" name="deliveryDate" type="date" class="input" [min]="minDate" [(ngModel)]="deliveryDate" required />
+          </div>
+          <div class="field full">
+            <label for="o-address">Adresse de livraison</label>
+            <input id="o-address" name="deliveryAddress" class="input" [(ngModel)]="deliveryAddress" placeholder="Adresse du client par défaut" />
+          </div>
+        </div>
+
+        <span class="section-label lines-title">Lignes de commande</span>
+        <div class="lines">
+          <div class="line head">
+            <span>Produit</span><span>Quantité</span><span>Remise %</span><span class="num">Montant</span><span></span>
+          </div>
+          @for (l of lines(); track $index; let i = $index) {
+            <div class="line">
+              <select class="input" [name]="'product' + i" [(ngModel)]="l.productId">
+                @for (p of availableProducts(); track p.id) {
+                  <option [value]="p.id">{{ p.name }} · {{ p.price | number: '1.0-2' }} DH ({{ p.quantity }} en stock)</option>
+                }
+              </select>
+              <input class="input" type="number" min="1" [max]="product(l.productId)?.quantity ?? 1" [name]="'qty' + i" [(ngModel)]="l.quantity" />
+              <input class="input" type="number" min="0" max="100" [name]="'disc' + i" [(ngModel)]="l.discount" />
+              <span class="num money">{{ lineAmount(l) | number: '1.2-2' }}</span>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="removeLine(i)" aria-label="Retirer la ligne"><i class="bi bi-trash"></i></button>
+            </div>
+          }
+          <button type="button" class="btn btn-ghost btn-sm add-line" (click)="addLine()" [disabled]="!availableProducts().length">
+            <i class="bi bi-plus-lg"></i> Ajouter une ligne
+          </button>
+        </div>
+
+        <div class="order-total">
+          <span>Total</span>
+          <strong>{{ total() | number: '1.2-2' }} DH</strong>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="showForm.set(false)">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || !lines().length || !customerId">
+          @if (saving()) { <span class="spin"></span> Envoi… } @else { <i class="bi bi-check2"></i> Passer la commande }
+        </button>
+      </div>
+    </form>
+  </div>
+}

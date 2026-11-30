@@ -1,0 +1,43 @@
+@if (auth.isLoggedIn()) {
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" [routerLink]="auth.homeUrl()">
+        <span class="brand-logo"><i class="bi bi-bag-check"></i></span>
+        <span class="brand-name">E-Commerce</span>
+      </a>
+
+      <nav class="nav">
+        <span class="nav-section">Menu</span>
+        @for (item of nav; track item.path) {
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active">
+            <i class="bi" [class]="item.icon"></i><span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+
+      <a class="promo" routerLink="/dashboard">
+        <span class="promo-orb"></span>
+        <span class="promo-title">Kafka Streams</span>
+        <span class="promo-text">Nombre et total des commandes sur des fenêtres de 5 secondes.</span>
+        <span class="promo-cta">Voir en direct <i class="bi bi-arrow-right"></i></span>
+      </a>
+
+      <div class="user">
+        <span class="user-avatar">{{ initials() }}</span>
+        <div class="user-info">
+          <span class="user-name">{{ auth.displayName() }}</span>
+          <span class="user-role">{{ auth.isAdmin() ? 'Administrateur' : 'Utilisateur' }}</span>
+        </div>
+        <button class="logout" type="button" (click)="auth.logout()" title="Se déconnecter" aria-label="Se déconnecter">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <router-outlet />
+    </main>
+  </div>
+} @else {
+  <router-outlet />
+}

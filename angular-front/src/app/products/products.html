@@ -1,0 +1,255 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">inventory-service</p>
+      <h1 class="page-title">Produits</h1>
+      <p class="page-subtitle">{{ products().length }} produits · {{ categories().length }} catégories.</p>
+    </div>
+    <div class="head-actions">
+      <div class="input-wrap search">
+        <i class="bi bi-search"></i>
+        <input class="input" placeholder="Rechercher un produit…" [value]="search()" (input)="search.set($any($event.target).value)" />
+      </div>
+      @if (auth.isAdmin()) {
+        <button class="btn btn-ghost" (click)="openCategory()"><i class="bi bi-tags"></i> Nouvelle catégorie</button>
+        <button class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg"></i> Nouveau produit</button>
+      }
+    </div>
+  </header>
+
+  @if (notice()) {
+    <div class="alert alert-success notice" role="status">
+      <i class="bi bi-check-circle"></i> <span>{{ notice() }}</span>
+      <button class="btn btn-icon btn-ghost close-notice" (click)="notice.set('')" aria-label="Fermer"><i class="bi bi-x"></i></button>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="card state error">
+      <span class="state-icon"><i class="bi bi-wifi-off"></i></span>
+      <span class="state-title">Chargement impossible</span>
+      <span>{{ error() }}</span>
+      <button class="btn btn-ghost btn-sm" (click)="load()">Réessayer</button>
+    </div>
+  } @else {
+    <section class="card">
+      <div class="toolbar">
+        <div class="segmented">
+          <button [class.active]="categoryFilter() === 'ALL'" (click)="categoryFilter.set('ALL')">
+            Toutes <span class="count">{{ products().length }}</span>
+          </button>
+          @for (c of categories(); track c.id) {
+            <button [class.active]="categoryFilter() === c.id" (click)="categoryFilter.set(c.id)" [title]="c.description ?? ''">
+              {{ c.name }} <span class="count">{{ countByCategory()[c.id] ?? 0 }}</span>
+            </button>
+          }
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Produit</th>
+              <th>Catégorie</th>
+              <th class="num">Prix (DH)</th>
+              <th class="num">Stock</th>
+              <th>État</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="6" class="empty-cell"><span class="spin"></span> Chargement…</td></tr>
+            }
+            @for (p of filtered(); track p.id) {
+              <tr>
+                <td>
+                  <div class="person-name">{{ p.name }}</div>
+                  <div class="person-sub mono">{{ p.id.length > 12 ? p.id.slice(0, 8) + '…' : p.id }}</div>
+                </td>
+                <td>{{ p.category?.name ?? '—' }}</td>
+                <td class="num">{{ p.price | number: '1.2-2' }}</td>
+                <td class="num"><strong>{{ p.quantity }}</strong></td>
+                <td><span [class]="statePill(p.state)">{{ stateLabel(p.state) }}</span></td>
+                <td class="num">
+                  <span class="row-actions">
+                    @if (auth.isAdmin()) {
+                      <button class="btn btn-ghost btn-sm btn-icon" (click)="openStock(p, 'add')" title="Entrée en stock" aria-label="Entrée en stock"><i class="bi bi-plus-circle"></i></button>
+                      <button class="btn btn-ghost btn-sm btn-icon" (click)="openStock(p, 'remove')" title="Sortie de stock" aria-label="Sortie de stock"><i class="bi bi-dash-circle"></i></button>
+                      <button class="btn btn-ghost btn-sm btn-icon" (click)="openState(p)" title="Changer l'état" aria-label="Changer l'état"><i class="bi bi-arrow-repeat"></i></button>
+                      <button class="btn btn-ghost btn-sm btn-icon" (click)="openEdit(p)" title="Modifier" aria-label="Modifier"><i class="bi bi-pencil"></i></button>
+                    }
+                    <button class="btn btn-ghost btn-sm btn-icon" (click)="showHistory(p)" title="Événements (Event Store)" aria-label="Événements"><i class="bi bi-clock-history"></i></button>
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              @if (!loading()) {
+                <tr><td colspan="6" class="empty-cell">Aucun produit.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+<!-- Produit : création / modification -->
+@if (showProductForm()) {
+  <div class="modal-backdrop" (click)="showProductForm.set(false)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveProduct()" role="dialog">
+      <div class="modal-head">
+        <span class="modal-title">{{ editingId() ? 'Modifier le produit' : 'Nouveau produit' }}</span>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showProductForm.set(false)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="alert alert-error"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+        }
+        <div class="form-grid">
+          <div class="field full">
+            <label for="p-name">Nom</label>
+            <input id="p-name" name="name" class="input" [(ngModel)]="productForm.name" required />
+          </div>
+          <div class="field">
+            <label for="p-price">Prix (DH)</label>
+            <input id="p-price" name="price" type="number" min="0.01" step="0.01" class="input" [(ngModel)]="productForm.price" required />
+          </div>
+          <div class="field">
+            <label for="p-cat">Catégorie</label>
+            <select id="p-cat" name="categoryId" class="input" [(ngModel)]="productForm.categoryId" required>
+              @for (c of categories(); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          @if (!editingId()) {
+            <div class="field">
+              <label for="p-qty">Quantité initiale</label>
+              <input id="p-qty" name="quantity" type="number" min="0" class="input" [(ngModel)]="productForm.quantity" />
+            </div>
+            <div class="field">
+              <label for="p-state">État</label>
+              <select id="p-state" name="state" class="input" [(ngModel)]="productForm.state">
+                <option [ngValue]="null">Automatique (selon le stock)</option>
+                @for (s of states; track s) {
+                  <option [ngValue]="s">{{ stateLabel(s) }}</option>
+                }
+              </select>
+            </div>
+          } @else {
+            <p class="field full muted">Le stock et l'état se modifient avec les actions dédiées (chaque action produit son propre événement).</p>
+          }
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="showProductForm.set(false)">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spin"></span> Envoi… } @else { <i class="bi bi-check2"></i> Enregistrer }
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Catégorie -->
+@if (showCategoryForm()) {
+  <div class="modal-backdrop" (click)="showCategoryForm.set(false)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveCategory()" role="dialog">
+      <div class="modal-head">
+        <span class="modal-title">Nouvelle catégorie</span>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showCategoryForm.set(false)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="alert alert-error"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+        }
+        <div class="form-grid">
+          <div class="field full">
+            <label for="cat-name">Nom</label>
+            <input id="cat-name" name="name" class="input" [(ngModel)]="categoryForm.name" required />
+          </div>
+          <div class="field full">
+            <label for="cat-desc">Description</label>
+            <input id="cat-desc" name="description" class="input" [(ngModel)]="categoryForm.description" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="showCategoryForm.set(false)">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()"><i class="bi bi-check2"></i> Créer</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Mouvement de stock -->
+@if (stockAction(); as a) {
+  <div class="modal-backdrop" (click)="stockAction.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveStock()" role="dialog">
+      <div class="modal-head">
+        <span class="modal-title">{{ a.mode === 'add' ? 'Entrée en stock' : 'Sortie de stock' }} · {{ a.product.name }}</span>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="stockAction.set(null)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="alert alert-error"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+        }
+        <p class="muted">Stock actuel : <strong>{{ a.product.quantity }}</strong> · état {{ stateLabel(a.product.state) }}</p>
+        <div class="field">
+          <label for="s-qty">Quantité</label>
+          <input id="s-qty" name="quantity" type="number" min="1" class="input" [(ngModel)]="stockQuantity" required />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="stockAction.set(null)">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()"><i class="bi bi-check2"></i> Valider</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Changement d'état -->
+@if (stateOf(); as p) {
+  <div class="modal-backdrop" (click)="stateOf.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveState()" role="dialog">
+      <div class="modal-head">
+        <span class="modal-title">État de {{ p.name }}</span>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="stateOf.set(null)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="alert alert-error"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+        }
+        <div class="field">
+          <label for="st">Nouvel état</label>
+          <select id="st" name="state" class="input" [(ngModel)]="newState">
+            @for (s of states; track s) {
+              <option [ngValue]="s">{{ stateLabel(s) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="stateOf.set(null)">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()"><i class="bi bi-check2"></i> Valider</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Historique -->
+@if (historyOf(); as p) {
+  <div class="modal-backdrop" (click)="historyOf.set(null)">
+    <div class="modal wide" (click)="$event.stopPropagation()" role="dialog">
+      <div class="modal-head">
+        <span class="modal-title">Événements de {{ p.name }}</span>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="historyOf.set(null)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        <app-events-timeline [events]="events()" [loading]="eventsLoading()" />
+      </div>
+    </div>
+  </div>
+}

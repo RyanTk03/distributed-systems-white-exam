@@ -1,0 +1,121 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+
+.pill.big {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.step.done {
+  color: var(--text-2);
+}
+
+.step.done .step-dot {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.step.current {
+  color: var(--violet-700);
+}
+
+.step.current .step-dot {
+  border-color: var(--violet-600);
+  background: var(--grad-brand);
+  color: #fff;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.steps .alert {
+  width: 100%;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-2);
+}
+
+.totals .grand {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--violet-700);
+}
+
+.info dl {
+  margin: 0;
+  padding: 14px 20px;
+}
+
+.info dt {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.info dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+
+@media (max-width: 1000px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

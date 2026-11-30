@@ -1,0 +1,201 @@
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* ---------- Panneau de marque ---------- */
+.brand-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 48px;
+  color: #fff;
+  background: radial-gradient(circle at 85% 15%, rgba(255, 179, 217, 0.55) 0%, transparent 40%),
+    radial-gradient(circle at 10% 90%, rgba(139, 108, 255, 0.9) 0%, transparent 50%), var(--grad-brand);
+}
+
+.bp-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bp-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.bp-orb {
+  position: absolute;
+  right: 12%;
+  top: 30%;
+  width: 180px;
+  height: 180px;
+  opacity: 0.9;
+  box-shadow: 0 40px 80px -20px rgba(28, 0, 80, 0.6);
+  animation: orb-float 6s ease-in-out infinite;
+}
+
+.bp-text {
+  position: relative;
+}
+
+.bp-text h2 {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 20px;
+}
+
+.bp-text ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.bp-text li {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- Formulaire ---------- */
+.form-panel {
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--bg);
+}
+
+.form-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-card h1 {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.input-wrap .input {
+  height: 44px;
+}
+
+.pwd {
+  padding-right: 44px;
+}
+
+.eye {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.eye:hover {
+  color: var(--violet-600);
+  background: var(--violet-50);
+}
+
+.submit {
+  height: 46px;
+  font-size: 15px;
+}
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.demo-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.demo-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.demo-btn:hover {
+  border-color: var(--violet-200);
+  background: var(--violet-50);
+}
+
+.demo-btn i {
+  color: var(--violet-600);
+  font-size: 18px;
+}
+
+.demo-btn span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.demo-btn strong {
+  font-size: 13px;
+}
+
+.demo-btn small {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  .brand-panel {
+    padding: 24px 20px;
+    min-height: 0;
+  }
+
+  .bp-orb,
+  .bp-text ul {
+    display: none;
+  }
+
+  .bp-text h2 {
+    font-size: 20px;
+    margin: 16px 0 0;
+  }
+}

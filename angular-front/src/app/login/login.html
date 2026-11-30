@@ -1,0 +1,83 @@
+<div class="login">
+  <!-- Panneau de marque -->
+  <aside class="brand-panel">
+    <div class="bp-logo"><span class="bp-mark"><i class="bi bi-bag-check"></i></span> E-Commerce</div>
+    <span class="orb bp-orb" aria-hidden="true"></span>
+    <div class="bp-text">
+      <h2>Commandes, produits et clients<br />pilotés par les événements.</h2>
+      <ul>
+        <li><i class="bi bi-diagram-3"></i> CQRS et Event Sourcing avec Axon</li>
+        <li><i class="bi bi-lightning-charge"></i> Analytique temps réel avec Kafka Streams</li>
+        <li><i class="bi bi-shield-check"></i> Sécurité Spring Security et JWT</li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- Formulaire -->
+  <main class="form-panel">
+    <form class="form-card" (ngSubmit)="submit()">
+      <div>
+        <h1>Connexion</h1>
+        <p class="sub">Accédez à votre espace de gestion.</p>
+      </div>
+
+      @if (expired && !error()) {
+        <div class="alert alert-info"><i class="bi bi-clock-history"></i> Votre session a expiré, reconnectez-vous.</div>
+      }
+      @if (error()) {
+        <div class="alert alert-error" role="alert"><i class="bi bi-exclamation-circle"></i> {{ error() }}</div>
+      }
+
+      <div class="field">
+        <label for="username">Identifiant</label>
+        <div class="input-wrap">
+          <i class="bi bi-person"></i>
+          <input id="username" name="username" class="input" autocomplete="username" [(ngModel)]="username" placeholder="ex. admin" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <div class="input-wrap">
+          <i class="bi bi-lock"></i>
+          <input
+            id="password"
+            name="password"
+            class="input pwd"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            [(ngModel)]="password"
+            placeholder="••••••••"
+            required
+          />
+          <button type="button" class="eye" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Masquer' : 'Afficher'">
+            <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary submit" type="submit" [disabled]="loading() || !username.trim() || !password">
+        @if (loading()) {
+          <span class="spin"></span> Connexion…
+        } @else {
+          Se connecter <i class="bi bi-arrow-right"></i>
+        }
+      </button>
+
+      <div class="demo">
+        <span class="section-label">Comptes de démonstration</span>
+        <div class="demo-list">
+          @for (d of demoAccounts; track d.username) {
+            <button type="button" class="demo-btn" (click)="fill(d)">
+              <i class="bi" [class]="d.icon"></i>
+              <span>
+                <strong>{{ d.label }}</strong>
+                <small>{{ d.username }} / {{ d.password }}</small>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </form>
+  </main>
+</div>

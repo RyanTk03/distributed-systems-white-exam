@@ -1,0 +1,154 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Real time Data Analytics</p>
+      <h1 class="page-title">Commandes en temps réel</h1>
+      <p class="page-subtitle">
+        Kafka Streams agrège le topic <code>orders</code> sur des fenêtres de
+        {{ snapshot()?.windowSeconds ?? 5 }} secondes.
+      </p>
+    </div>
+    <div class="head-actions">
+      <span class="live" [class.on]="connected()">
+        <span class="dot"></span> {{ connected() ? 'En direct' : 'Connexion…' }}
+        @if (snapshot(); as s) {
+          <small class="muted">· Kafka Streams {{ s.streamsState }}</small>
+        }
+      </span>
+      @if (auth.isAdmin()) {
+        <button class="btn btn-ghost" (click)="simulate()" [disabled]="simulating()" title="Publie des commandes fictives dans Kafka">
+          @if (simulating()) { <span class="spin"></span> } @else { <i class="bi bi-lightning-charge"></i> }
+          Simuler un flux
+        </button>
+      }
+      <a class="btn btn-primary" routerLink="/orders"><i class="bi bi-plus-lg"></i> Nouvelle commande</a>
+    </div>
+  </header>
+
+  @if (notice()) {
+    <div class="alert alert-info notice" role="status">
+      <i class="bi bi-info-circle"></i> <span>{{ notice() }}</span>
+      <button class="btn btn-icon btn-ghost close-notice" (click)="notice.set('')" aria-label="Fermer"><i class="bi bi-x"></i></button>
+    </div>
+  }
+  @if (streamError() && !connected()) {
+    <div class="alert alert-error notice"><i class="bi bi-wifi-off"></i> analytics-service : {{ streamError() }} — nouvelle tentative…</div>
+  }
+
+  <!-- Indicateurs -->
+  <section class="kpis">
+    <div class="card kpi highlight">
+      <span class="kpi-label">Fenêtre en cours · commandes</span>
+      <span class="kpi-value">{{ current()?.count ?? 0 }}</span>
+      <span class="kpi-sub">{{ current()?.start | date: 'HH:mm:ss' }} → {{ current()?.end | date: 'HH:mm:ss' }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-label">Fenêtre en cours · total</span>
+      <span class="kpi-value">{{ current()?.total ?? 0 | number: '1.2-2' }} <small>DH</small></span>
+      <span class="kpi-sub">montant des commandes de la fenêtre</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-label">Dernière minute · commandes</span>
+      <span class="kpi-value">{{ minuteCount() }}</span>
+      <span class="kpi-sub">{{ windows().length }} fenêtres de {{ snapshot()?.windowSeconds ?? 5 }} s</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-label">Dernière minute · total</span>
+      <span class="kpi-value">{{ minuteTotal() | number: '1.2-2' }} <small>DH</small></span>
+      <span class="kpi-sub">somme des fenêtres</span>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <!-- Graphique -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-bar-chart"></i> Nombre de commandes par fenêtre de 5 s</span>
+      </div>
+      <div class="chart">
+        @for (w of windows(); track w.start; let last = $last) {
+          <div class="bar-col" [title]="(w.start | date: 'HH:mm:ss') + ' : ' + w.count + ' commande(s), ' + (w.total | number: '1.2-2') + ' DH'">
+            <span class="bar-value">{{ w.count || '' }}</span>
+            <span class="bar" [class.current]="last" [style.height]="barHeight(w)"></span>
+            <span class="bar-label">{{ w.start | date: 'HH:mm:ss' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Commandes par statut -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-pie-chart"></i> Commandes par statut</span>
+        <span class="muted">{{ orders().length }} au total</span>
+      </div>
+      <ul class="status-list">
+        @for (s of byStatus(); track s.status) {
+          <li>
+            <span [class]="statusPill(s.status)">{{ statusLabel(s.status) }}</span>
+            <span class="status-bar"><span [style.width.%]="orders().length ? (s.count / orders().length) * 100 : 0"></span></span>
+            <strong>{{ s.count }}</strong>
+          </li>
+        }
+      </ul>
+      <div class="revenue">
+        <span class="kpi-label">Chiffre d'affaires (hors commandes abandonnées)</span>
+        <span class="kpi-value">{{ revenue() | number: '1.2-2' }} <small>DH</small></span>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <!-- Historique des fenêtres -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-clock-history"></i> Fenêtres temporelles</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Fenêtre</th><th class="num">Commandes</th><th class="num">Total (DH)</th></tr>
+          </thead>
+          <tbody>
+            @for (w of history(); track w.start; let first = $first) {
+              <tr>
+                <td>
+                  {{ w.start | date: 'HH:mm:ss' }} → {{ w.end | date: 'HH:mm:ss' }}
+                  @if (first) { <span class="pill pill-violet">en cours</span> }
+                </td>
+                <td class="num">{{ w.count }}</td>
+                <td class="num">{{ w.total | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Dernières commandes -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="bi bi-receipt"></i> Dernières commandes</span>
+        <a routerLink="/orders" class="btn btn-ghost btn-sm">Tout voir</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <tbody>
+            @for (o of latest(); track o.id) {
+              <tr class="clickable" [routerLink]="['/orders', o.id]">
+                <td>
+                  <div class="person-name">{{ o.customerName }}</div>
+                  <div class="person-sub">{{ o.orderDate | date: 'dd/MM HH:mm' }}</div>
+                </td>
+                <td><span [class]="statusPill(o.status)">{{ statusLabel(o.status) }}</span></td>
+                <td class="num money">{{ o.total | number: '1.2-2' }}<span class="cur">DH</span></td>
+              </tr>
+            } @empty {
+              <tr><td class="empty-cell">Aucune commande pour l'instant.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
